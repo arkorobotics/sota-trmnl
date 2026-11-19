@@ -1,0 +1,6 @@
+.pio/
+firmware/preview.png
+__pycache__/
+.DS_Store
+backup/
+.vscode/
