@@ -59,6 +59,35 @@ The settings page also shows a live copy of the screen.
 
 ## Flashing (one time, over USB)
 
+### The easy way: from your web browser
+
+You don't need to install anything. You need:
+- a computer with **Chrome or Edge**. Safari and Firefox can't talk to USB devices.
+- a **USB-C data cable**. Some cables only charge. If the TRMNL never shows up in step 4, try another cable.
+
+1. **Download the firmware file** for your model from the Releases page:
+   - Original TRMNL OG (ESP32-C3): `sota-trmnl-og-v….bin`
+   - TRMNL OG gen 2 (ESP32-C5): `sota-trmnl-gen2-v….bin`
+
+   Not sure which one you have? Do steps 2–4 first. The log in step 4 names the chip.
+2. **Put the TRMNL into flashing mode.** Switch it off and connect it to your computer.
+   Hold the **BOOT** button, switch it on, then release BOOT. If your unit has a different
+   procedure, see TRMNL's guide
+   [Put your TRMNL in flashing mode](https://help.trmnl.com/en/articles/11936721-put-your-trmnl-in-flashing-mode).
+3. Open Espressif's web flasher at **https://espressif.github.io/esptool-js/**.
+4. Under **Program**, set *Baudrate* to `460800` and click **Connect**. In the pop-up, pick the
+   device (usually called *USB JTAG/serial debug unit*) and click *Connect*. The log should show `Chip is ESP32-C3`
+   (or `ESP32-C5`).
+5. Click **Erase Flash** and wait until it's finished (up to a minute).
+6. Set *Flash Address* to **`0x0`**, choose the `.bin` file you downloaded, and click **Program**.
+   Wait for the progress bar to finish.
+7. **Switch the TRMNL off and on again** without holding BOOT. Continue with [First boot: Wi-Fi setup](#first-boot-wi-fi-setup).
+
+Erasing wipes the stock TRMNL firmware. You can put it back at any time with TRMNL's own flasher
+(see [Going back to stock](#going-back-to-stock-trmnl-firmware)).
+
+### With PlatformIO (for developers)
+
 You need [PlatformIO](https://platformio.org/install/cli) (the CLI or the VS Code extension)
 and a USB-C data cable.
 
@@ -96,8 +125,17 @@ To change Wi-Fi later, **hold the button for 5 seconds**, or use *Forget Wi-Fi* 
 ### Later updates
 
 Updates are installed **over USB only**. The firmware has no over-the-air update listener and no
-firmware upload page. Connect the cable and run `pio run -t upload` again (`-e trmnl_gen2` for the gen 2).
+firmware upload page. To update from the browser, download the `…-update.bin` file for your model and repeat the steps, but
+**skip Erase Flash** and use Flash Address **`0x10000`**. That keeps your Wi-Fi and presets. (The full image
+at `0x0` also works, but it resets them.) With PlatformIO, run `pio run -t upload` again (`-e trmnl_gen2` for the gen 2).
 If it doesn't start afterwards, switch it off and on.
+
+### Making a release
+
+`firmware/tools/make_release.sh` builds both models and writes `firmware/release/sota-trmnl-og-v<version>.bin`
+and `sota-trmnl-gen2-v<version>.bin`. Each one is a single image (bootloader, partition table and app) that
+gets flashed at `0x0`. It also writes an app-only `…-update.bin` for each model, which gets flashed at `0x10000`.
+Attach all four files to a GitHub release.
 
 ### Going back to stock TRMNL firmware
 
