@@ -86,14 +86,45 @@ You don't need to install anything. You need:
 Erasing wipes the stock TRMNL firmware. You can put it back at any time with TRMNL's own flasher
 (see [Going back to stock](#going-back-to-stock-trmnl-firmware)).
 
+### With the flash script (macOS / Linux)
+
+`firmware/tools/flash.sh` walks you through it. It finds esptool, waits for the TRMNL to appear in
+flashing mode, offers to back up the stock firmware to `backup/`, then erases the chip and writes everything.
+Afterwards it tells you to power-cycle the TRMNL.
+
+```sh
+cd firmware
+tools/flash.sh                                  # build from source and install (OG / ESP32-C3)
+tools/flash.sh --gen2                           # the same for the gen 2 (ESP32-C5)
+tools/flash.sh ~/Downloads/sota-trmnl-og-v1.6.1.bin   # install a release image, no build needed
+tools/flash.sh --update                         # later updates: keeps Wi-Fi and presets
+```
+
+Building from source needs PlatformIO. To install a release image you only need esptool
+(`pip install esptool`) if you don't have PlatformIO. `--update` checks the device first. If it still has the stock
+firmware, which would leave it booting TRMNL's app and unable to save Wi-Fi, the script refuses and
+asks for a clean install instead. Run `tools/flash.sh --help` for all options.
+
 ### With PlatformIO (for developers)
 
 You need [PlatformIO](https://platformio.org/install/cli) (the CLI or the VS Code extension)
 and a USB-C data cable.
 
+**Getting `pio` on your PATH.** The VS Code extension installs PlatformIO in its own Python
+environment at `~/.platformio/penv` and doesn't add it to your shell. So in an ordinary terminal
+you'll see `pio: command not found`. Pick one of these:
+
+```sh
+source ~/.platformio/penv/bin/activate     # this terminal only; type `deactivate` to leave
+export PATH="$PATH:$HOME/.platformio/penv/bin"   # put this in ~/.zshrc or ~/.bash_profile to keep it
+```
+
+Or, in VS Code, open the PlatformIO sidebar and choose *Quick Access → Miscellaneous → New Terminal*.
+That terminal already has `pio`. Run every `pio` command from the `firmware/` folder, which holds `platformio.ini`.
+
 ```sh
 cd firmware
-pio run                       # original OG (ESP32-C3); use -e trmnl_gen2 for the gen 2 (ESP32-C5)
+pio run                       # build only; original OG (ESP32-C3). Add -e trmnl_gen2 for the gen 2 (ESP32-C5)
 ```
 
 1. **Put the TRMNL into flashing mode.** Switch it off and connect it to your computer.
@@ -109,8 +140,22 @@ pio run                       # original OG (ESP32-C3); use -e trmnl_gen2 for th
    pio run -t erase
    pio run -t upload
    ```
+   `upload` writes the bootloader, partition table, boot selector (`boot_app0.bin` at `0xe000`)
+   and the app (`0x10000`).
 4. **Switch the TRMNL off and on again** (without holding BOOT). After a USB upload it often stays in
    download mode until you do. Watch the logs with `pio device monitor`.
+
+> **Don't skip the erase on a TRMNL that still runs stock firmware.** If you write only the app
+> (the `…-update.bin`, or the app at `0x10000`), two things go wrong:
+>
+> - **It keeps showing the TRMNL screen.** The ESP32 has two app slots, and a small boot record
+>   (`otadata`, at `0xe000`) says which one to start. A factory-fresh TRMNL has usually updated itself
+>   over the air, so its boot record points at the *second* slot, not the first one where sota-trmnl goes.
+> - **Wi-Fi setup comes back after every restart.** The stock firmware's data fills the settings
+>   area (NVS), so sota-trmnl can't save your Wi-Fi password.
+>
+> The fix for both is a clean install: Erase Flash plus the full image at `0x0` in the browser, or
+> `pio run -t erase` then `pio run -t upload`.
 
 ### First boot: Wi-Fi setup
 
@@ -127,8 +172,11 @@ To change Wi-Fi later, **hold the button for 5 seconds**, or use *Forget Wi-Fi* 
 Updates are installed **over USB only**. The firmware has no over-the-air update listener and no
 firmware upload page. To update from the browser, download the `…-update.bin` file for your model and repeat the steps, but
 **skip Erase Flash** and use Flash Address **`0x10000`**. That keeps your Wi-Fi and presets. (The full image
-at `0x0` also works, but it resets them.) With PlatformIO, run `pio run -t upload` again (`-e trmnl_gen2` for the gen 2).
+at `0x0` also works, but it resets them.) With the script, run `tools/flash.sh --update` (add `--gen2` for the gen 2). With PlatformIO, run `pio run -t upload` again (`-e trmnl_gen2` for the gen 2).
 If it doesn't start afterwards, switch it off and on.
+
+The `…-update.bin` file is only for a device that **already runs sota-trmnl**. On a TRMNL still running
+stock firmware, use the full image at `0x0` after Erase Flash. Otherwise it keeps booting the stock firmware (see the note above).
 
 ### Making a release
 
