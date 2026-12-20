@@ -70,7 +70,7 @@ if [ -n "$FILE" ]; then
   fi
 else
   [ -n "$PIO" ] || die "PlatformIO not found. Install it, or pass a release .bin from the GitHub Releases page."
-  say "Building $ENV…"
+  say "Building ${ENV}…"
   (cd "$FW" && "$PIO" run -e "$ENV")
   if [ $UPDATE = 1 ]; then
     IMAGES=(0x10000 "$FW/.pio/build/$ENV/firmware.bin")
@@ -143,7 +143,7 @@ if [ $UPDATE = 0 ]; then
     MAC=$("${ET[@]}" read_mac 2>/dev/null | sed -n 's/^MAC: *//p' | head -1 | tr -d ':' | cut -c7-12)
     mkdir -p "$ROOT/backup"
     OUT="$ROOT/backup/trmnl-backup-${MAC:-unknown}-$(date +%Y%m%d-%H%M%S).bin"
-    say "Backing up to $OUT…"
+    say "Backing up to ${OUT}…"
     "${ET[@]}" --baud 921600 read_flash 0 ALL "$OUT"
     echo "Saved. It contains your Wi-Fi password, so keep it private. To restore it:"
     echo "  esptool.py write_flash 0 $OUT"

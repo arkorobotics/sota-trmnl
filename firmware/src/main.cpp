@@ -850,7 +850,11 @@ static bool connectWifi(const char *ssid, const char *pass) {
 void setup() {
   Serial.begin(115200);
 #if ARDUINO_USB_CDC_ON_BOOT
-  Serial.setTxTimeoutMs(0);  // don't stall on logging when no computer is attached
+  // Don't stall on logging when a computer is attached but nothing reads the port.
+  // Not 0: HWCDC::write() counts down `tries` from this value and only gives up when it
+  // reaches 0, so 0 wraps around and write() spins forever once its buffer is full
+  // (the TRMNL hangs after joining Wi-Fi whenever it's plugged into a computer).
+  Serial.setTxTimeoutMs(1);
 #endif
   pinMode(PIN_BUTTON, INPUT_PULLUP);
 #if HAS_USB_DETECT
